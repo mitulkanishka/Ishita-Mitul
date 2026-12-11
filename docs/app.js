@@ -8,6 +8,7 @@ const mapLink = (value) => {
 };
 import { setupMotion } from "./assets/motion.js";
 import { embedRsvp } from "./assets/rsvp.js";
+import { setupScratchReveal } from "./assets/scratch.js?v=2";
 const $ = (s) => document.querySelector(s);
 let config, editCopy, countdownTimer, openingTimer;
 const escape = (s) =>
@@ -193,10 +194,10 @@ function render() {
   document.body.style.setProperty("--paper", config.paper);
   document.title = config.names + " · Local invitation";
   $("#audio").src = config.music;
-  $("#opening-video").src = config.opening + "#t=0.001";
+  $("#opening-video").src = config.opening;
   $("#invitation").innerHTML =
     weddingTitle() + renderHero() +
-    `<section class="section countdown-section">${ornament}<div class="countdown-wrap"><img src="./assets/countdown.png" alt="Floral date frame"><div class="date-content"><p>${escape(config.dateLabel)}</p><div class="digits" id="countdown"></div><button class="scratch" id="scratch" aria-label="Reveal wedding date">✦ &nbsp; SCRATCH TO REVEAL &nbsp; ✦<br><small>or tap to open</small></button></div></div></section><div class="events">` +
+    `<section class="section countdown-section">${ornament}<div class="countdown-wrap"><img src="./assets/countdown.png" alt="Floral date frame"><div class="date-content"><p>${escape(config.dateLabel)}</p><div class="digits" id="countdown"></div><button class="scratch" id="scratch" aria-label="Scratch to reveal wedding date">✦ &nbsp; SCRATCH TO REVEAL &nbsp; ✦</button></div></div></section><div class="events">` +
     config.events.map(renderEvent).join("") +
     `</div>
  <section class="section venues"><h2 class="script">Where We Celebrate</h2>${ornament}${config.venues.map((v) => `<div class="venue-card"><span class="eyebrow">${escape(v.label)}</span><h3>${escape(v.name)}</h3>${v.address ? `<p class="address">${escape(v.address)}</p>` : ""}<a class="map-preview" href="${escape(mapLink(v.mapUrl))}" target="_blank" rel="noopener noreferrer" aria-label="Google Map location: ${escape(v.name)}"><iframe src="https://www.google.com/maps/embed?origin=mfe&amp;pb=!1m2!2m1!1s${encodeURIComponent(v.mapQuery || v.name + " " + v.address)}" title="Map of ${escape(v.name)}" loading="eager" tabindex="-1" aria-hidden="true" referrerpolicy="no-referrer-when-downgrade"></iframe><span>Google Map location ↗</span></a></div>`).join("")}</section>
@@ -215,28 +216,7 @@ function render() {
   clearInterval(countdownTimer);
   countdownTimer = setInterval(updateCountdown, 1000);
   updateCountdown();
-  const scratch = $("#scratch");
-  let scratching = false,
-    travel = 0,
-    last;
-  const reveal = () => {
-    scratch.classList.add("revealed");
-    scratch.disabled = true;
-  };
-  scratch.onclick = reveal;
-  scratch.onpointerdown = (e) => {
-    scratching = true;
-    last = [e.clientX, e.clientY];
-    scratch.setPointerCapture(e.pointerId);
-  };
-  scratch.onpointermove = (e) => {
-    if (scratching) {
-      travel += Math.hypot(e.clientX - last[0], e.clientY - last[1]);
-      last = [e.clientX, e.clientY];
-      if (travel > 90) reveal();
-    }
-  };
-  scratch.onpointerup = () => (scratching = false);
+  setupScratchReveal($("#scratch"));
   if (embedRsvp($("#rsvp-form"), config.rsvpWebAppUrl)) return;
   const note = document.createElement("p");
   note.textContent = "RSVP will open soon. Please contact the hosts to respond.";
@@ -289,6 +269,10 @@ $("#start").onclick = async () => {
   $("#start").hidden = true;
   playMusic();
   const v = $("#opening-video");
+  if (v.error) {
+    finishOpening();
+    return;
+  }
   v.playbackRate = 1.25;
   openingTimer = setTimeout(finishOpening, 20000);
   try {
@@ -300,6 +284,10 @@ $("#start").onclick = async () => {
 $("#opening-video").onclick = () => $("#start").click();
 $("#opening-video").onended = finishOpening;
 $("#opening-video").onerror = () => {
+  if ($("#start").hidden) {
+    finishOpening();
+    return;
+  }
   $("#start").textContent = "Open invitation";
 };
 $("#skip").onclick = () => {
