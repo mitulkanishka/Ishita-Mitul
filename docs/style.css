@@ -1,6 +1,7 @@
 @font-face {
   font-family: Candlescript;
-  src: url("./assets/Candlescript.otf");
+  src: url("./assets/Candlescript.woff2") format("woff2");
+  font-display: swap;
 }
 * {
   box-sizing: border-box;
@@ -258,6 +259,7 @@ main[hidden] {
 }
 .countdown-wrap > img {
   width: 100%;
+  height: auto;
   display: block;
 }
 .date-content {
