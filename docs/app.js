@@ -9,7 +9,7 @@ const mapLink = (value) => {
 import { setupMotion } from "./assets/motion.js";
 import { embedRsvp } from "./assets/rsvp.js?v=2";
 import { setupScratchReveal } from "./assets/scratch.js?v=5";
-import { celebrate } from "./assets/celebrate.js?v=1";
+import { celebrate } from "./assets/celebrate.js?v=6";
 const $ = (s) => document.querySelector(s);
 let config, editCopy, countdownTimer, openingTimer;
 const escape = (s) =>
@@ -242,7 +242,7 @@ function render() {
   countdownTimer = setInterval(updateCountdown, 1000);
   updateCountdown();
   setupScratchReveal($("#scratch"));
-  $("#scratch").addEventListener("scratch-reveal", (event) => celebrate(event.target.closest(".countdown-section"), event.target.getBoundingClientRect(), $(".date-content").getBoundingClientRect()));
+  $("#scratch").addEventListener("scratch-reveal", (event) => celebrate(event.target.closest(".countdown-section"), event.target.getBoundingClientRect()));
   if (embedRsvp($("#rsvp-form"), config.rsvpWebAppUrl)) return;
   const note = document.createElement("p");
   note.textContent = "RSVP will open soon. Please contact the hosts to respond.";
@@ -259,12 +259,16 @@ function updateCountdown() {
     Math.floor(seconds / 60) % 60,
     seconds % 60,
   ];
-  $("#countdown").innerHTML = values
-    .map(
-      (v, i) =>
-        `<div><b>${String(v).padStart(2, "0")}</b><small>${["Days", "Hours", "Minutes", "Seconds"][i]}</small></div>`,
-    )
-    .join("");
+  const countdown = $("#countdown");
+  if (!countdown.hasChildNodes()) {
+    countdown.innerHTML = ["Days", "Hours", "Minutes", "Seconds"]
+      .map((label) => `<div><b></b><small>${label}</small></div>`)
+      .join("");
+  }
+  countdown.querySelectorAll("b").forEach((digit, i) => {
+    const next = String(values[i]).padStart(2, "0");
+    if (digit.textContent !== next) digit.textContent = next;
+  });
 }
 function updateMusic() {
   const playing = !$("#audio").paused;
